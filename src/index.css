@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --rit-ivory: #FAF8F3;
+    --rit-parchment: #F2EDE2;
+    --rit-navy-950: #091424;
+    --rit-navy-900: #0F1F38;
+    --rit-navy-800: #182E52;
+    --rit-gold-500: #B68F40;
+    --rit-gold-400: #C8A45D;
+    --rit-gold-200: #EFE2BF;
+    --rit-crimson: #9E2424;
+    --rit-emerald: #1A5E48;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--rit-ivory);
+    color: #131B26;
+  }
+
+  [id] {
+    scroll-margin-top: 7.25rem;
+  }
+
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  .font-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
