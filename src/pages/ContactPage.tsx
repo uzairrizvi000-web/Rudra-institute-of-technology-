@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, ExternalLink, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { INSTITUTION } from '../data/ritData';
+import { submitContactMessage } from '../utils/submissions';
 import { type ContactFormValues, type ValidationErrors, validateContactForm } from '../utils/validation';
 
 export const ContactPage: React.FC = () => {
@@ -21,42 +22,26 @@ export const ContactPage: React.FC = () => {
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
       setStatus('error');
+      setServerNote('');
       return;
     }
 
     setStatus('submitting');
-    try {
-      const body = new URLSearchParams({
-        'form-name': 'rit-contact',
-        'bot-field': '',
-        fullName: values.fullName.trim(),
-        email: values.email.trim(),
-        phone: values.phone.trim(),
-        subject: values.subject.trim(),
-        message: values.message.trim(),
+    const outcome = await submitContactMessage(values, {
+      helplineDisplay: INSTITUTION.phones[0].display,
+      instituteEmail: INSTITUTION.email,
+    });
+    setStatus(outcome.status);
+    setServerNote(outcome.message);
+
+    if (outcome.status === 'submitted') {
+      setValues({
+        fullName: '',
+        email: '',
+        phone: '',
+        subject: '',
+        message: '',
       });
-
-      const res = await fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
-      });
-
-      const contentType = res.headers.get('content-type') || '';
-      const looksLikeNetlifyCapture = res.ok && !contentType.includes('text/html');
-
-      if (looksLikeNetlifyCapture) {
-        setStatus('submitted');
-        setServerNote('Your message has been delivered via Netlify Forms to RIT Administration.');
-      } else {
-        setStatus('preview-fallback');
-        setServerNote(
-          `Message validated locally. Because this local preview server does not host Netlify’s live form endpoint, please email ${INSTITUTION.email} or call ${INSTITUTION.phones[0].display} directly.`
-        );
-      }
-    } catch {
-      setStatus('error');
-      setServerNote('Network error submitting message. Please contact ritmawana2@gmail.com directly.');
     }
   };
 
@@ -263,10 +248,14 @@ export const ContactPage: React.FC = () => {
                 </div>
               )}
 
-              {status === 'error' && Object.keys(errors).length > 0 && (
+              {status === 'error' && (
                 <div className="flex items-start gap-2.5 p-3.5 rounded bg-[#FDF2F2] border border-[#9E2424]/30 text-sm text-[#9E2424]" role="alert">
                   <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                  <span>Please correct the highlighted fields above.</span>
+                  <span>
+                    {Object.keys(errors).length > 0
+                      ? 'Please correct the highlighted fields above.'
+                      : serverNote || 'Unable to send message right now.'}
+                  </span>
                 </div>
               )}
 

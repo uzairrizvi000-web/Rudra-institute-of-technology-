@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Send } from 'lucide-react';
 import { COURSES, INSTITUTION } from '../data/ritData';
+import { submitAdmissionEnquiry } from '../utils/submissions';
 import { type AdmissionFormValues, type ValidationErrors, validateAdmissionForm } from '../utils/validation';
 
 interface AdmissionEnquiryFormProps {
@@ -32,44 +33,27 @@ export const AdmissionEnquiryForm: React.FC<AdmissionEnquiryFormProps> = ({ pres
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       setStatus('error');
+      setServerNote('');
       return;
     }
 
     setStatus('submitting');
-    try {
-      const body = new URLSearchParams({
-        'form-name': 'rit-admission-enquiry',
-        'bot-field': '',
-        studentName: values.studentName.trim(),
-        mobile: values.mobile.trim(),
-        email: values.email.trim(),
-        interestedCourse: values.interestedCourse.trim(),
-        previousQualification: values.previousQualification.trim(),
-        message: values.message.trim(),
+    const outcome = await submitAdmissionEnquiry(values, {
+      helplineDisplay: INSTITUTION.phones[0].display,
+      instituteEmail: INSTITUTION.email,
+    });
+    setStatus(outcome.status);
+    setServerNote(outcome.message);
+
+    if (outcome.status === 'submitted') {
+      setValues({
+        studentName: '',
+        mobile: '',
+        email: '',
+        interestedCourse: preselectedCourse,
+        previousQualification: '',
+        message: '',
       });
-
-      const res = await fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
-      });
-
-      // Netlify production hosts respond 200 for captured form POSTs; local Vite dev servers may return 404 or index HTML
-      const contentType = res.headers.get('content-type') || '';
-      const looksLikeNetlifyCapture = res.ok && !contentType.includes('text/html');
-
-      if (looksLikeNetlifyCapture) {
-        setStatus('submitted');
-        setServerNote('Your admission enquiry has been transmitted via Netlify Forms to the RIT Admission Cell.');
-      } else {
-        setStatus('preview-fallback');
-        setServerNote(
-          `Form validated locally. Because this preview server is not running on Netlify’s form endpoint, please also contact the Admission Helpline (${INSTITUTION.phones[0].display}) or email ${INSTITUTION.email} to confirm your seat enquiry.`
-        );
-      }
-    } catch {
-      setStatus('error');
-      setServerNote('Network error submitting enquiry. Please call the Admission Helpline or email ritmawana2@gmail.com.');
     }
   };
 
@@ -225,10 +209,14 @@ export const AdmissionEnquiryForm: React.FC<AdmissionEnquiryFormProps> = ({ pres
         </div>
       )}
 
-      {status === 'error' && Object.keys(errors).length > 0 && (
+      {status === 'error' && (
         <div className="flex items-start gap-2.5 p-3.5 rounded bg-[#FDF2F2] border border-[#9E2424]/30 text-sm text-[#9E2424]" role="alert">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-          <span>Please review and correct the highlighted fields above before submitting.</span>
+          <span>
+            {Object.keys(errors).length > 0
+              ? 'Please review and correct the highlighted fields above before submitting.'
+              : serverNote || 'Unable to submit enquiry right now.'}
+          </span>
         </div>
       )}
 
